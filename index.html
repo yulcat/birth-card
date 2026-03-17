@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎀 탄생 카드 메이커 — 아둥이·바둥이</title>
+  <meta name="theme-color" content="#f9a8c9">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #fdf4f8;
+      --card: #ffffff;
+      --pink: #f48fb1;
+      --pink-deep: #e91e8c;
+      --blue: #90caf9;
+      --blue-deep: #1565c0;
+      --gold: #ffc107;
+      --text: #2d2d2d;
+      --muted: #888;
+      --radius: 16px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.10);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app { max-width: 480px; margin: 0 auto; padding: 20px 16px 60px; }
+
+    /* ===== HEADER ===== */
+    .header { text-align: center; margin-bottom: 28px; }
+    .header .crown { font-size: 2.8rem; display: block; margin-bottom: 4px; }
+    .header h1 { font-size: 1.4rem; font-weight: 700; color: var(--text); }
+    .header p { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+
+    /* ===== SECTION ===== */
+    .section { margin-bottom: 24px; }
+    .section-title {
+      font-size: 0.8rem; font-weight: 700; letter-spacing: 0.1em;
+      color: var(--muted); text-transform: uppercase;
+      margin-bottom: 12px;
+      padding-left: 4px;
+    }
+
+    /* ===== CARD ===== */
+    .form-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    /* ===== BABY ROW ===== */
+    .baby-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .baby-col {
+      border-radius: 12px;
+      padding: 14px 12px;
+    }
+    .baby-col.girl { background: #fce4ec; }
+    .baby-col.boy  { background: #e3f2fd; }
+
+    .baby-col label {
+      display: block;
+      font-size: 0.75rem; font-weight: 700;
+      margin-bottom: 6px;
+      color: #555;
+    }
+    .baby-col label span { font-size: 1.1rem; margin-right: 4px; }
+    .baby-col input, .baby-col select {
+      width: 100%;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      background: white;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+    .baby-col input:last-child, .baby-col select:last-child { margin-bottom: 0; }
+
+    /* ===== GENERAL INPUTS ===== */
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+    .field label {
+      display: block; font-size: 0.8rem; font-weight: 600;
+      color: #555; margin-bottom: 5px;
+    }
+    .field input, .field textarea {
+      width: 100%; border: 1.5px solid #e0e0e0; border-radius: 10px;
+      padding: 10px 12px; font-size: 0.9rem; color: var(--text);
+      background: #fafafa;
+      transition: border-color 0.2s;
+    }
+    .field input:focus, .field textarea:focus {
+      outline: none; border-color: var(--pink); background: white;
+    }
+    .field textarea { min-height: 72px; resize: vertical; }
+
+    /* ===== THEME PICKER ===== */
+    .theme-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .theme-btn {
+      aspect-ratio: 1;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      font-size: 1.5rem;
+      transition: transform 0.15s, border-color 0.15s;
+      background: white;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    }
+    .theme-btn.active { border-color: #e91e8c; transform: scale(1.06); }
+    .theme-btn span.name { font-size: 0.6rem; color: #888; margin-top: 3px; }
+
+    /* ===== GENERATE BUTTON ===== */
+    .gen-btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #f48fb1, #ce93d8);
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 1rem; font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(206,147,216,0.4);
+      transition: opacity 0.2s, transform 0.1s;
+      margin-top: 20px;
+    }
+    .gen-btn:active { transform: scale(0.98); opacity: 0.9; }
+
+    /* ===== PREVIEW SECTION ===== */
+    #preview-section { display: none; }
+    #preview-section.visible { display: block; }
+
+    .preview-wrap {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    /* ===== THE CARD CANVAS ===== */
+    #card-canvas-wrap {
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    canvas#birth-card {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 12px;
+    }
+
+    /* ===== ACTION BUTTONS ===== */
+    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .action-btn {
+      padding: 12px 10px;
+      border-radius: 12px;
+      border: none; cursor: pointer;
+      font-size: 0.88rem; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      transition: opacity 0.15s;
+    }
+    .action-btn:active { opacity: 0.75; }
+    .action-btn.download { background: #2d2d2d; color: white; }
+    .action-btn.share    { background: #fee500; color: #2d2d2d; }
+    .action-btn.copy     { background: #e3f2fd; color: #1565c0; }
+    .action-btn.redo     { background: #f5f5f5; color: #555; }
+
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+      background: #2d2d2d; color: white;
+      padding: 10px 20px; border-radius: 50px;
+      font-size: 0.85rem; font-weight: 600;
+      opacity: 0; transition: transform 0.3s, opacity 0.3s;
+      pointer-events: none; white-space: nowrap;
+      z-index: 999;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    /* ===== SCROLLS ===== */
+    html { scroll-behavior: smooth; }
+
+    @media print {
+      body { background: white; }
+      .form-section, .action-row, .gen-btn, .header { display: none !important; }
+      #preview-section { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <span class="crown">👑</span>
+    <h1>탄생 카드 메이커</h1>
+    <p>아둥이·바둥이 탄생을 세상에 알려요</p>
+  </div>
+
+  <!-- ===== FORM ===== -->
+  <div id="form-section">
+
+    <!-- Baby Info -->
+    <div class="section">
+      <div class="section-title">👶 아기 정보</div>
+      <div class="form-card">
+        <div class="baby-row">
+          <!-- 아둥이 -->
+          <div class="baby-col girl">
+            <label><span>🌸</span> 아둥이</label>
+            <input id="a-name" type="text" placeholder="이름 (예: 수아)" maxlength="10">
+            <select id="a-gender">
+              <option value="girl">👧 아가씨</option>
+              <option value="boy">👦 도련님</option>
+            </select>
+            <input id="a-weight" type="text" placeholder="체중 (예: 2.8kg)" maxlength="8">
+            <input id="a-time" type="time" title="태어난 시각">
+          </div>
+          <!-- 바둥이 -->
+          <div class="baby-col boy">
+            <label><span>🌀</span> 바둥이</label>
+            <input id="b-name" type="text" placeholder="이름 (예: 시아)" maxlength="10">
+            <select id="b-gender">
+              <option value="boy">👦 도련님</option>
+              <option value="girl">👧 아가씨</option>
+            </select>
+            <input id="b-weight" type="text" placeholder="체중 (예: 2.9kg)" maxlength="8">
+            <input id="b-time" type="time" title="태어난 시각">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 공통 정보 -->
+    <div class="section">
+      <div class="section-title">📅 공통 정보</div>
+      <div class="form-card">
+        <div class="field">
+          <label>태어난 날</label>
+          <input id="birth-date" type="date">
+        </div>
+        <div class="field">
+          <label>엄마 & 아빠</label>
+          <input id="parents" type="text" placeholder="예: 박정수 · 김지윤" maxlength="30">
+        </div>
+        <div class="field">
+          <label>한 줄 메시지</label>
+          <textarea id="msg" placeholder="예: 드디어 우리 곁에 왔어요 💕&#10;사랑해줘서 고마워요"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- 테마 선택 -->
+    <div class="section">
+      <div class="section-title">🎨 테마</div>
+      <div class="form-card">
+        <div class="theme-grid" id="theme-grid">
+          <!-- JS 생성 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- 생성 버튼 -->
+    <button class="gen-btn" onclick="generateCard()">✨ 카드 만들기</button>
+  </div>
+
+  <!-- ===== PREVIEW ===== -->
+  <div id="preview-section">
+    <div class="section-title" style="margin-bottom:12px">🎀 탄생 카드</div>
+    <div id="card-canvas-wrap">
+      <canvas id="birth-card" width="800" height="1100"></canvas>
+    </div>
+
+    <div class="action-row">
+      <button class="action-btn download" onclick="downloadCard()">⬇️ 이미지 저장</button>
+      <button class="action-btn share" onclick="shareKakao()">💛 카카오 공유</button>
+      <button class="action-btn copy" onclick="copyImage()">📋 클립보드 복사</button>
+      <button class="action-btn redo" onclick="goBack()">✏️ 다시 편집</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── 테마 정의 ────────────────────────────────────────────────────────────────
+const THEMES = [
+  { id:'blossom',  name:'봄꽃',  icon:'🌸',
+    bg:'#fff0f5', header:'#f06292', sub:'#f8bbd0',
+    text:'#4a148c', accent:'#e91e8c',
+    deco: (cx,cw,ch) => drawDotGrid(cx,cw,ch,'#fce4ec') },
+  { id:'sky',      name:'하늘',  icon:'🌤️',
+    bg:'#e3f2fd', header:'#1976d2', sub:'#bbdefb',
+    text:'#0d47a1', accent:'#42a5f5',
+    deco: (cx,cw,ch) => drawCloud(cx,cw,ch) },
+  { id:'mint',     name:'민트',  icon:'🍃',
+    bg:'#e8f5e9', header:'#388e3c', sub:'#c8e6c9',
+    text:'#1b5e20', accent:'#66bb6a',
+    deco: (cx,cw,ch) => drawLeaves(cx,cw,ch) },
+  { id:'star',     name:'별빛',  icon:'⭐',
+    bg:'#1a1a2e', header:'#ffe082', sub:'#ffd54f',
+    text:'#fff9c4', accent:'#ffcc02',
+    deco: (cx,cw,ch) => drawStars(cx,cw,ch) },
+  { id:'rainbow',  name:'무지개', icon:'🌈',
+    bg:'#fafafa', header:'#f44336', sub:'#e1bee7',
+    text:'#333',   accent:'#ff4081',
+    deco: (cx,cw,ch) => drawRainbow(cx,cw,ch) },
+  { id:'vintage',  name:'빈티지', icon:'🌷',
+    bg:'#fdf6e3', header:'#795548', sub:'#d7ccc8',
+    text:'#4e342e', accent:'#a1887f',
+    deco: (cx,cw,ch) => drawVintageFrame(cx,cw,ch) },
+  { id:'neon',     name:'네온',  icon:'💜',
+    bg:'#0d0d1a', header:'#e040fb', sub:'#ce93d8',
+    text:'#f3e5f5', accent:'#ea80fc',
+    deco: (cx,cw,ch) => drawNeonGlow(cx,cw,ch) },
+  { id:'paper',    name:'종이',  icon:'📜',
+    bg:'#f5f0e8', header:'#5d4037', sub:'#bcaaa4',
+    text:'#3e2723', accent:'#8d6e63',
+    deco: (cx,cw,ch) => drawKraftLines(cx,cw,ch) },
+];
+
+let selectedTheme = 'blossom';
+
+// ─── 테마 버튼 렌더 ──────────────────────────────────────────────────────────
+function buildThemeGrid() {
+  const grid = document.getElementById('theme-grid');
+  grid.innerHTML = THEMES.map(t => `
+    <button class="theme-btn${t.id===selectedTheme?' active':''}" onclick="pickTheme('${t.id}')">
+      ${t.icon}<span class="name">${t.name}</span>
+    </button>
+  `).join('');
+}
+function pickTheme(id) {
+  selectedTheme = id;
+  buildThemeGrid();
+}
+buildThemeGrid();
+
+// ─── 오늘 날짜 기본값 ────────────────────────────────────────────────────────
+document.getElementById('birth-date').value = new Date().toISOString().slice(0,10);
+
+// ─── 데코 함수들 ─────────────────────────────────────────────────────────────
+function drawDotGrid(ctx, w, h, color) {
+  ctx.fillStyle = color;
+  for (let x=20; x<w; x+=30) for (let y=20; y<h; y+=30) {
+    ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill();
+  }
+}
+function drawCloud(ctx, w, h) {
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  [[80,80,70],[w-90,60,55],[w/2,30,45]].forEach(([cx,cy,r]) => {
+    for (let a=0; a<Math.PI*2; a+=0.5) {
+      ctx.beginPath(); ctx.arc(cx+Math.cos(a)*r*0.6, cy+Math.sin(a)*r*0.4, r*0.55, 0, Math.PI*2); ctx.fill();
+    }
+  });
+}
+function drawLeaves(ctx, w, h) {
+  ctx.strokeStyle = 'rgba(56,142,60,0.18)'; ctx.lineWidth = 2;
+  [[20,20],[w-20,40],[w/2,10],[30,h-20]].forEach(([x,y]) => {
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.bezierCurveTo(x+30,y-20,x+50,y+10,x+60,y+30);
+    ctx.stroke();
+  });
+}
+function drawStars(ctx, w, h) {
+  ctx.fillStyle = 'rgba(255,245,0,0.7)';
+  for (let i=0; i<60; i++) {
+    const sx = Math.random()*w, sy = Math.random()*h, sr = Math.random()*2.5+0.5;
+    ctx.beginPath(); ctx.arc(sx,sy,sr,0,Math.PI*2); ctx.fill();
+  }
+}
+function drawRainbow(ctx, w, h) {
+  const colors=['#f44336','#ff9800','#ffeb3b','#4caf50','#2196f3','#9c27b0'];
+  colors.forEach((c,i) => {
+    ctx.strokeStyle = c; ctx.lineWidth = 8; ctx.globalAlpha = 0.25;
+    ctx.beginPath(); ctx.arc(w/2, h, w*(0.4+i*0.08), Math.PI, 0); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+}
+function drawVintageFrame(ctx, w, h) {
+  ctx.strokeStyle = 'rgba(121,85,72,0.22)'; ctx.lineWidth = 6;
+  ctx.strokeRect(15,15,w-30,h-30);
+  ctx.lineWidth = 2;
+  ctx.strokeRect(22,22,w-44,h-44);
+}
+function drawNeonGlow(ctx, w, h) {
+  const gradient = ctx.createRadialGradient(w/2,h/2,100,w/2,h/2,w*0.75);
+  gradient.addColorStop(0,'rgba(224,64,251,0.06)');
+  gradient.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle = gradient; ctx.fillRect(0,0,w,h);
+}
+function drawKraftLines(ctx, w, h) {
+  ctx.strokeStyle = 'rgba(93,64,55,0.08)'; ctx.lineWidth = 1;
+  for (let y=30; y<h; y+=18) {
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke();
+  }
+}
+
+// ─── 메인 생성 ────────────────────────────────────────────────────────────────
+function generateCard() {
+  const t = THEMES.find(x=>x.id===selectedTheme) || THEMES[0];
+
+  const aName   = document.getElementById('a-name').value.trim()   || '아둥이';
+  const bName   = document.getElementById('b-name').value.trim()   || '바둥이';
+  const aGender = document.getElementById('a-gender').value;
+  const bGender = document.getElementById('b-gender').value;
+  const aWeight = document.getElementById('a-weight').value.trim() || '';
+  const bWeight = document.getElementById('b-weight').value.trim() || '';
+  const aTime   = document.getElementById('a-time').value          || '';
+  const bTime   = document.getElementById('b-time').value          || '';
+  const birthDate = document.getElementById('birth-date').value;
+  const parents = document.getElementById('parents').value.trim()  || '';
+  const msg     = document.getElementById('msg').value.trim()      || '사랑해줘서 고마워요 💕';
+
+  const canvas = document.getElementById('birth-card');
+  const ctx    = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  // 배경
+  ctx.fillStyle = t.bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // 데코
+  t.deco(ctx, W, H);
+
+  // 헤더 배너
+  const hh = 180;
+  ctx.fillStyle = t.header;
+  ctx.beginPath();
+  ctx.moveTo(0, 0); ctx.lineTo(W, 0); ctx.lineTo(W, hh-20);
+  ctx.quadraticCurveTo(W/2, hh+30, 0, hh-20);
+  ctx.closePath(); ctx.fill();
+
+  // 왕관 아이콘
+  ctx.font = '64px serif'; ctx.textAlign = 'center';
+  ctx.fillText('👑', W/2, 85);
+
+  // "탄생" 텍스트
+  ctx.fillStyle = 'rgba(255,255,255,0.95)';
+  ctx.font = `bold 32px -apple-system,'Noto Sans KR',sans-serif`;
+  ctx.fillText('탄생을 알립니다', W/2, 145);
+
+  // 날짜
+  const displayDate = birthDate
+    ? new Date(birthDate+'T12:00:00').toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric'})
+    : '';
+  ctx.fillStyle = t.text;
+  ctx.font = `500 26px -apple-system,'Noto Sans KR',sans-serif`;
+  ctx.fillText(displayDate, W/2, 220);
+
+  // ─── 아기 카드 ───
+  const cardY = 250, cardH = 340, cardW = 310, gap = 20;
+  const x1 = W/2 - cardW - gap/2, x2 = W/2 + gap/2;
+
+  function drawBabyCard(x, name, gender, weight, time) {
+    const isGirl = gender === 'girl';
+    const cardColor = isGirl ? '#fce4ec' : '#e3f2fd';
+    const accentColor = isGirl ? '#e91e8c' : '#1565c0';
+    const emoji = isGirl ? '🎀' : '🎐';
+
+    // 카드 배경
+    ctx.fillStyle = cardColor;
+    roundRect(ctx, x, cardY, cardW, cardH, 20);
+    ctx.fill();
+
+    // 컬러 상단 스트라이프
+    ctx.fillStyle = accentColor;
+    roundRectTop(ctx, x, cardY, cardW, 12, 20);
+    ctx.fill();
+
+    // 아기 이모지 + 이름
+    ctx.font = '52px serif'; ctx.textAlign = 'center';
+    ctx.fillText(emoji, x + cardW/2, cardY + 80);
+
+    ctx.fillStyle = accentColor;
+    ctx.font = `bold 30px -apple-system,'Noto Sans KR',sans-serif`;
+    ctx.fillText(name, x + cardW/2, cardY + 130);
+
+    // 성별 태그
+    ctx.fillStyle = accentColor + '22';
+    roundRect(ctx, x+cardW/2-50, cardY+145, 100, 28, 14);
+    ctx.fill();
+    ctx.fillStyle = accentColor;
+    ctx.font = `600 16px -apple-system,'Noto Sans KR',sans-serif`;
+    ctx.fillText(isGirl ? '아 가 씨' : '도 련 님', x + cardW/2, cardY + 165);
+
+    // 구분선
+    ctx.strokeStyle = accentColor + '33'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x+30, cardY+188); ctx.lineTo(x+cardW-30, cardY+188); ctx.stroke();
+
+    // 체중, 시각
+    const infos = [];
+    if (weight) infos.push(['⚖️', weight]);
+    if (time)   infos.push(['🕰️', formatTime(time)]);
+
+    ctx.textAlign = 'left';
+    let iy = cardY + 218;
+    infos.forEach(([icon, val]) => {
+      ctx.font = '20px serif';
+      ctx.fillStyle = t.text;
+      ctx.fillText(icon, x + 36, iy);
+      ctx.font = `500 20px -apple-system,'Noto Sans KR',sans-serif`;
+      ctx.fillStyle = accentColor;
+      ctx.fillText(val, x + 66, iy);
+      iy += 34;
+    });
+
+    // 순서 표시
+    ctx.textAlign = 'center';
+    ctx.fillStyle = t.text + '88';
+    ctx.font = `16px -apple-system,'Noto Sans KR',sans-serif`;
+    const ord = (x === x1) ? '첫째로 태어났어요' : '둘째로 태어났어요';
+    ctx.fillText(ord, x + cardW/2, cardY + cardH - 24);
+  }
+
+  drawBabyCard(x1, aName, aGender, aWeight, aTime);
+  drawBabyCard(x2, bName, bGender, bWeight, bTime);
+
+  // ─── 부모 ───
+  if (parents) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = t.text + 'aa';
+    ctx.font = `22px serif`; ctx.fillText('🤍', W/2, 640);
+    ctx.font = `600 24px -apple-system,'Noto Sans KR',sans-serif`;
+    ctx.fillStyle = t.accent;
+    ctx.fillText(parents, W/2, 680);
+  }
+
+  // ─── 메시지 ───
+  const msgY = parents ? 730 : 660;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = t.text;
+  ctx.font = `500 24px -apple-system,'Noto Sans KR',sans-serif`;
+  wrapText(ctx, msg, W/2, msgY, W-80, 36);
+
+  // ─── 하단 장식 ───
+  const footerY = H - 120;
+  ctx.fillStyle = t.sub;
+  ctx.beginPath();
+  ctx.moveTo(0, footerY+20);
+  ctx.quadraticCurveTo(W/2, footerY-20, W, footerY+20);
+  ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+
+  ctx.fillStyle = t.text;
+  ctx.font = '28px serif'; ctx.textAlign = 'center';
+  ctx.fillText('🌸 🌸 🌸', W/2, H-65);
+  ctx.font = `500 20px -apple-system,'Noto Sans KR',sans-serif`;
+  ctx.fillStyle = t.header;
+  ctx.fillText('우리 가족이 되어주어 고마워요', W/2, H-32);
+
+  // 보여주기
+  document.getElementById('form-section').style.display = 'none';
+  const ps = document.getElementById('preview-section');
+  ps.classList.add('visible');
+  ps.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ─── 유틸 함수 ────────────────────────────────────────────────────────────────
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y);
+  ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r);
+  ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h);
+  ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+  ctx.lineTo(x, y+r);
+  ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath();
+}
+function roundRectTop(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y);
+  ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h);
+  ctx.lineTo(x, y+h);
+  ctx.lineTo(x, y+r);
+  ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath();
+}
+function wrapText(ctx, text, x, y, maxW, lineH) {
+  const paras = text.split('\n');
+  let curY = y;
+  paras.forEach(para => {
+    const words = para.split('');
+    let line = '';
+    for (let i=0; i<words.length; i++) {
+      const testLine = line + words[i];
+      const metrics = ctx.measureText(testLine);
+      if (metrics.width > maxW && line !== '') {
+        ctx.fillText(line, x, curY); line = words[i]; curY += lineH;
+      } else { line = testLine; }
+    }
+    ctx.fillText(line, x, curY); curY += lineH;
+  });
+}
+function formatTime(t) {
+  if (!t) return '';
+  const [h, m] = t.split(':').map(Number);
+  const ap = h < 12 ? '오전' : '오후';
+  const hh = h === 0 ? 12 : h > 12 ? h-12 : h;
+  return `${ap} ${hh}:${String(m).padStart(2,'0')}`;
+}
+
+// ─── 저장 / 공유 ─────────────────────────────────────────────────────────────
+function downloadCard() {
+  const canvas = document.getElementById('birth-card');
+  const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png');
+  a.download = '탄생카드_아둥이바둥이.png';
+  a.click();
+  showToast('이미지 저장 완료! 💾');
+}
+
+function copyImage() {
+  const canvas = document.getElementById('birth-card');
+  canvas.toBlob(async blob => {
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({ 'image/png': blob })
+      ]);
+      showToast('클립보드에 복사됐어요! 📋');
+    } catch (e) {
+      showToast('이미지 저장 후 공유해주세요');
+    }
+  });
+}
+
+function shareKakao() {
+  // 카카오 링크 SDK 없이 Web Share API fallback
+  const canvas = document.getElementById('birth-card');
+  canvas.toBlob(async blob => {
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [new File([blob], 'birth.png', { type: 'image/png' })] })) {
+      const file = new File([blob], '탄생카드.png', { type: 'image/png' });
+      try {
+        await navigator.share({ files: [file], title: '탄생 카드', text: '우리 아기가 태어났어요! 🎉' });
+      } catch(e) { if (e.name !== 'AbortError') showToast('공유를 취소했어요'); }
+    } else if (navigator.share) {
+      try {
+        await navigator.share({ title: '탄생 카드', text: '우리 아기가 태어났어요! 🎉' });
+      } catch(e) {}
+    } else {
+      downloadCard();
+    }
+  });
+}
+
+function goBack() {
+  document.getElementById('preview-section').classList.remove('visible');
+  document.getElementById('form-section').style.display = '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>

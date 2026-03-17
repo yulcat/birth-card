@@ -1,0 +1,21 @@
+{
+  "name": "탄생 카드 메이커",
+  "short_name": "탄생카드",
+  "description": "아둥이·바둥이 탄생을 세상에 알려요",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#fdf4f8",
+  "theme_color": "#f9a8c9",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
